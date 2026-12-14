@@ -11,10 +11,4 @@
 --
 local Fixes = { }
 
--- Classes/PassiveTree.lua, when it has read a tree file and before it builds the tree's nodes. tree.treeVersion
--- is the tree's version ("1_0"), tree.nodes the nodes as the file has them.
-function Fixes.TreeRead(tree)
-	LoadModule("Ext/Fixes/PassiveIds")(tree) -- #68
-end
-
 return Fixes

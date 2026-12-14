@@ -83,13 +83,8 @@ Fixes to PoB's calculations and data that upstream hasn't made (`src/Ext/Fixes/`
 files call them through `src/Ext/Fixes/Fixes.lua`, one line per place, marked `-- Path of Slop #<issue>`. Each
 fix comes out when a nightly merge brings upstream's own fix for the same thing.
 
-- **#68: the game's passive ids on the 1.0 tree** (`PassiveIds.lua`). PoB's 1.0 tree gives every passive its
-  name where the game's id belongs ("Shock Chance" instead of `lightning42`). So PoB's export to the game's
-  build planner wrote names the game can't find. The fix puts the game's ids on the tree's nodes as the tree
-  loads, from `PassiveIds_1_0.lua`. That table comes from the game's own `PassiveSkills` table (game version
-  1.0.0), made by `app/gameart/examples/passive_ids.rs`; its header says how to make it again. Take the fix out
-  when upstream's `src/TreeData/1_0/tree.lua` has the game's ids; the top of `PassiveIds.lua` says how. Spec:
-  `spec/System/TestSlopFix68_spec.lua`.
+There are none at the moment. The first one, #68 (the game's passive ids on the 1.0 tree), came out when PoB
+0.26.0 brought the ids in its own tree file.
 
 ## Running the tests locally
 
