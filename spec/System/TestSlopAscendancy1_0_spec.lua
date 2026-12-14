@@ -48,6 +48,8 @@ describe("TestSlopAscendancy1_0", function()
 				end
 			end
 			assert.are.equal(optionName, build.spec.nodes[found.id].dn)
+			-- As PoB's tree tab does after a pick: the option decides which passives behind it can be reached
+			build.spec:BuildAllDependsAndPaths()
 		end
 		build.spec:AddUndoState()
 		return recalc()
@@ -233,6 +235,8 @@ describe("TestSlopAscendancy1_0", function()
 		end)
 
 		it("The Storm Lord's Lightning damage doesn't Shock", function()
+			-- Since PoB 0.26.0 the tree offers it only with the Brinerot option of Lessons in War
+			allocate("Master at Arms", "Lessons in War", "Brinerot")
 			local env = allocate("Master at Arms", "The Storm Lord")
 			assert.is_true(env.player.modDB:Flag(nil, "LightningCannotShock"))
 		end)
