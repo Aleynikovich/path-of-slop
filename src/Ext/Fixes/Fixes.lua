@@ -11,4 +11,10 @@
 --
 local Fixes = { }
 
+-- Modules/Main.lua, when it has loaded Data/ModCache.lua into the mod parser's cache. cache has, for every line
+-- upstream's parser has met, { the mods it made, the text it left over }.
+function Fixes.ModCacheLoaded(cache)
+	LoadModule("Ext/Fixes/ModCacheLines")(cache) -- #104
+end
+
 return Fixes

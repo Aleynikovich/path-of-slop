@@ -44,10 +44,13 @@ Local remotes: `origin` is this fork, `upstream` is the community repo (fetch on
 ## Fork features
 
 - **More of the 1.0 ascendancies' passives read** (#66, `src/Ext/Fixes/ModParser1_0.lua`). Patterns for lines of
-  the Assassin's, Infiltrator's, Master at Arms' and Knight's passives that PoB's mod parser doesn't read yet, and
-  two Configuration options they need, "Is the Attack Ambushing?" and "Killstreak:"
+  the Assassin's, Infiltrator's and Master at Arms' passives that PoB's mod parser doesn't read yet, and two
+  Configuration options they need, "Is the Attack Ambushing?" and "Killstreak:"
   (`src/Ext/Fixes/ConfigOptions1_0.lua`). Each pattern comes out when a nightly merge brings upstream's own for
-  the same line. Spec: `spec/System/TestSlopAscendancy1_0_spec.lua`.
+  the same line; the Knight's went that way with PoB 0.26.0. PoB takes a line from its mod cache before it parses
+  it, and since 0.26.0 the cache has upstream's result for the 1.0 tree's lines, so
+  `src/Ext/Fixes/ModCacheLines.lua` takes the lines the patterns read out of the cache as it loads (#104).
+  Spec: `spec/System/TestSlopAscendancy1_0_spec.lua`.
 - **Live character sync and build history** (`src/Ext/LiveSync/`). Link a build to a PoE2 character in the
   build's **Live** tab. PoB then polls the character and records a snapshot whenever it changes, with a summary,
   stat deltas, diffs between snapshots and "branch from here". Snapshots are stored in
