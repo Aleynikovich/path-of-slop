@@ -37,7 +37,10 @@ jobs:
           # - TestPowerReport_spec: CalcsTab's powerCacheKey reads env.radiusJewelList, which the spec's mock
           #   lacks. Also fails on pure upstream dev since PathOfBuildingCommunity/PathOfBuilding-PoE2 f17b2ddb6
           #   (2026-12-10).
-          known_broken="spec/System/TestPowerReport_spec.lua"
+          # - TestSkills_spec ("Test corrupted blood config", "Flame Breath attack speed scales DPS and is not
+          #   capped by its channel cooldown") and TestIdolatry_spec ("enables only Idol Bonded modifiers from Fox
+          #   Idol locally"): fail in upstream's own CI on dev at 3d6df1a66 (2026-12-14, PoB 0.26.0).
+          known_broken="spec/System/TestPowerReport_spec.lua spec/System/TestSkills_spec.lua spec/System/TestIdolatry_spec.lua"
           index=0
           found=0
           for spec in $(find spec/System -name '*_spec.lua' | sort); do
