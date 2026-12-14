@@ -40,7 +40,12 @@ jobs:
           # - TestSkills_spec ("Test corrupted blood config", "Flame Breath attack speed scales DPS and is not
           #   capped by its channel cooldown") and TestIdolatry_spec ("enables only Idol Bonded modifiers from Fox
           #   Idol locally"): fail in upstream's own CI on dev at 3d6df1a66 (2026-12-14, PoB 0.26.0).
-          known_broken="spec/System/TestPowerReport_spec.lua spec/System/TestSkills_spec.lua spec/System/TestIdolatry_spec.lua"
+          # - TestItemParse_spec ("infers body armour augments from an advanced copy of Darkness Enthroned"): the
+          #   1.0 export (d6633d642, 2026-12-11) changed Fox Idol's line to "Other Idols socketed in this item
+          #   gain the benefits of their Bonded modifiers"; the spec's item has the old wording, so Fox Idol is
+          #   not found. The spec, Item.lua and the rune data are upstream's, unchanged. Upstream's CI never
+          #   gets to this spec: its shard stops at TestIdolatry_spec.
+          known_broken="spec/System/TestPowerReport_spec.lua spec/System/TestSkills_spec.lua spec/System/TestIdolatry_spec.lua spec/System/TestItemParse_spec.lua"
           index=0
           found=0
           for spec in $(find spec/System -name '*_spec.lua' | sort); do
