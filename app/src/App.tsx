@@ -13,6 +13,7 @@ import { Sidebar } from "./panels/Sidebar";
 import { SkillsView } from "./panels/SkillsView";
 import { TopBar } from "./panels/TopBar";
 import { Legend, NodeTooltip, TreeToolbar } from "./panels/TreeOverlays";
+import { TreeSelector } from "./panels/TreeSelector";
 import { PANES, type PaneId } from "./panels/layout";
 import { Workspace, type WorkspaceHandle } from "./panels/Workspace";
 import { buildModel, buildView, pathTo, rank, searchNodes, type TreeModel } from "./tree/model";
@@ -21,7 +22,7 @@ import { TreeCanvas, type TreeCanvasHandle } from "./tree/TreeCanvas";
 import { isTyping, withoutBrowserMenu } from "./windows";
 
 interface Build {
-  /** Changes with every build opened, also when the same file is opened again. */
+  /** Changes with every build opened and saved tree selected. */
   key: number;
   name: string;
   path: string | null;
@@ -227,6 +228,21 @@ export function App() {
         setSummary(edited.summary);
         setTreeState(edited.state);
         setSheet(edited.sheet);
+        if (edited.tree) {
+          const model = buildModel(edited.tree);
+          const key = ++buildKey.current;
+          setBuild((current) => current ? { ...current, key, model } : current);
+          setAttribute(edited.state.attribute);
+          setPicker(null);
+          setFocus(null);
+          setHover(null);
+          setListHover(null);
+          // A ranking for the old tree must not appear over the new tree's nodes.
+          ticket.current += 1;
+          setPower(null);
+          setPowerBusy(false);
+          setPowerError(null);
+        }
         setRevision((count) => count + 1);
         return true;
       } catch (error) {
@@ -251,6 +267,12 @@ export function App() {
   const setMainSkill = useCallback((index: number) => {
     change(() => api.setMainSkill(index));
   }, [change]);
+
+  const setTreeSpec = useCallback((index: number) => {
+    if (changing || index === treeState?.activeSpec) return;
+    setPicker(null);
+    change(() => api.setTreeSpec(index));
+  }, [change, changing, treeState?.activeSpec]);
 
   const setSkillPart = useCallback((part: number) => {
     change(() => api.setSkillPart(part));
@@ -478,6 +500,7 @@ export function App() {
                   <div className="stage" ref={stage}>
                     <TreeCanvas ref={canvas} model={model} view={view} ranking={ranking} marks={marks} fitKey={build.key} fitIds={buildNodes} onHover={setHover} onClick={clickNode} onProblem={setNotice} />
                     <TreeToolbar
+                      treeSelector={<TreeSelector state={treeState} busy={changing} onSelect={setTreeSpec} />}
                       searchBox={searchBox}
                       search={search}
                       matches={matches ? matches.size : null}

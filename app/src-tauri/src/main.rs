@@ -12,6 +12,7 @@ mod gameart;
 mod idle;
 mod popout;
 mod session;
+mod tree_specs;
 
 use pob_engine::GemOptions;
 use session::{Edited, GemRanking, Opened, Power, PowerPart, Shared, Status};
@@ -237,7 +238,7 @@ fn main() {
             }
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![status, list_builds, open_build, import_code, reload_build, save_build, edit_tree, node_power, tree_art, game_art, set_main_skill, set_skill_part, set_config, preview_node, close_popout, gem_catalog, gem_power, gem_tooltip, set_gem, edit_gem, remove_gem])
+        .invoke_handler(tauri::generate_handler![status, list_builds, open_build, import_code, reload_build, save_build, edit_tree, tree_specs::set_tree_spec, node_power, tree_art, game_art, set_main_skill, set_skill_part, set_config, preview_node, close_popout, gem_catalog, gem_power, gem_tooltip, set_gem, edit_gem, remove_gem])
         .run(tauri::generate_context!())
         .expect("the window couldn't be opened");
 }
