@@ -83,6 +83,8 @@ export type TreeLink = [number, number] | [number, number, number, number, numbe
 export type Attribute = "Str" | "Dex" | "Int";
 
 export interface TreeState {
+  activeSpec: number;
+  specs: { index: number; title: string }[];
   alloc: number[];
   /** [id, points needed, next node towards the allocated tree (absent when the node touches it)] */
   reach: ([number, number] | [number, number, number])[];
@@ -305,6 +307,8 @@ export interface Edited {
   summary: Summary;
   state: TreeState;
   sheet: Sheet;
+  /** Supplied when a saved tree is selected or the build is reset. */
+  tree?: TreeData;
   ms: number;
 }
 
@@ -544,6 +548,7 @@ export const api = {
   /** Writes the open build with its edits to a file; answers with the path written. */
   saveBuild: (path: string) => invoke<string>("save_build", { path }),
   editTree: (op: EditOp, id?: number, attribute?: Attribute) => invoke<Edited>("edit_tree", { op, id: id ?? null, attribute: attribute ?? null }),
+  setTreeSpec: (index: number) => invoke<Edited>("set_tree_spec", { index }),
   /** What allocating (or deallocating) a node would change; changes nothing. */
   previewNode: (id: number) => invoke<NodePreview>("preview_node", { id }),
   /** Null when a newer request overtook this one while it waited for the engines. While the engines for node power
