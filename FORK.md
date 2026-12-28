@@ -86,8 +86,16 @@ Fixes to PoB's calculations and data that upstream hasn't made (`src/Ext/Fixes/`
 files call them through `src/Ext/Fixes/Fixes.lua`, one line per place, marked `-- Path of Slop #<issue>`. Each
 fix comes out when a nightly merge brings upstream's own fix for the same thing.
 
-There are none at the moment. The first one, #68 (the game's passive ids on the 1.0 tree), came out when PoB
-0.26.0 brought the ids in its own tree file.
+- **#62: 1.0's Mace, Spear and Quarterstaff skills** (`Melee1_0.lua`). Stats 1.0 added or renamed that PoB's data has but
+  PoB doesn't calculate: Rake's and Tasalio's Charge's damage by distance, Glacial Cascade's final burst against Frozen
+  enemies, Supercharged Slam's extra stage from quality, and Molten Blast's Armour Break. Whirlwind Lance's whirlwind
+  deals projectile damage, not melee, and Flicker Strike's extra strikes have 185% more attack speed, not 285%. It runs
+  after the skill files load: `src/Modules/Data.lua` calls `Fixes.SkillsLoaded`. Take a part out when upstream has it.
+  Spec: `spec/System/TestSlopFix62_spec.lua`. Upstream's Flicker Strike test in `TestSkills_spec.lua` has the 285%, so its
+  number is changed there too.
+
+An earlier one, #68 (the game's passive ids on the 1.0 tree), came out when PoB 0.26.0 brought the ids in its own
+tree file.
 
 ## Running the tests locally
 
