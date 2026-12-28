@@ -975,6 +975,7 @@ data.skillStatMapMeta = {
 for _, type in pairs(skillTypes) do
 	LoadModule("Data/Skills/" .. type)(data.skills, makeSkillMod, makeFlagMod, makeSkillDataMod)
 end
+LoadModule("Ext/Fixes/Fixes").SkillsLoaded(data.skills, makeSkillMod, makeFlagMod, makeSkillDataMod) -- Path of Slop #90
 for skillId, grantedEffect in pairs(data.skills) do
 	-- Supports granting both an Attack and a Spell version of a skill, e.g. "Mana Flare (<<support_context_spell>>)"
 	local name, context = grantedEffect.name:match("^(.-)%s*%(<<support_context_(%a+)>>%)$")

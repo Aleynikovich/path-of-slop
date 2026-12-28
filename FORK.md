@@ -86,8 +86,18 @@ Fixes to PoB's calculations and data that upstream hasn't made (`src/Ext/Fixes/`
 files call them through `src/Ext/Fixes/Fixes.lua`, one line per place, marked `-- Path of Slop #<issue>`. Each
 fix comes out when a nightly merge brings upstream's own fix for the same thing.
 
-There are none at the moment. The first one, #68 (the game's passive ids on the 1.0 tree), came out when PoB
-0.26.0 brought the ids in its own tree file.
+- **#90: skills with their own attack time** (`OwnAttackTime.lua`). A gem that says "Attack Time: 2.67 sec"
+  (Worldcutter) attacks at that time, not at the weapon's. PoB's data has the time, as each level's `attackTime`,
+  but PoB reads it for the off hand only, which is right for shield skills. Seven skills that attack with the main
+  hand were calculated at the weapon's speed: Supercharged Slam, Worldcutter, Perfect Draw, Voltaic Barrier,
+  Liberator's Chariot, Redirection and Parry with a two-handed sword. The fix gives each its attack time as its
+  cast time and marks it as overriding the weapon's (`castTimeOverridesAttackTime`, PoB's own way for such
+  skills). It runs after the skill files load: `src/Modules/Data.lua` calls `Fixes.SkillsLoaded`. Take it out when
+  upstream reads `attackTime` for the main hand too, or its export gives these skills their own time. Spec:
+  `spec/System/TestSlopFix90_spec.lua`.
+
+An earlier one, #68 (the game's passive ids on the 1.0 tree), came out when PoB 0.26.0 brought the ids in its own
+tree file.
 
 ## Running the tests locally
 
