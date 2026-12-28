@@ -26,6 +26,7 @@ env:
 jobs:
   merge:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       status: ${{ steps.merge.outputs.status }}
     steps:
@@ -73,6 +74,7 @@ jobs:
     needs: [ merge, test ]
     if: always() && needs.merge.result == 'success' && needs.merge.outputs.status != 'uptodate'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
