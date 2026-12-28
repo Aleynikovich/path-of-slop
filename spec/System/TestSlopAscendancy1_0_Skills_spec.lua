@@ -201,7 +201,8 @@ describe("TestSlopAscendancy1_0 Master at Arms' granted skills", function()
 			assert.are.equals(granted.skillId, gemInstance.skillId)
 			assert.is_true(gemInstance.fromTree)
 			assert.is_true(gemInstance.enabled)
-			assert.are.equals(data.skills[granted.skillId], gemInstance.grantedEffect)
+			-- PoB finds the skill's gem from its id
+			assert.are.equals(data.gems[granted.gemId], gemInstance.gemData)
 			assert.are.equals(granted.skill, gemInstance.nameSpec)
 			-- and the character has it
 			assert.is_true(isActive(env, granted.skillId), granted.skill .. " isn't among the active skills")
