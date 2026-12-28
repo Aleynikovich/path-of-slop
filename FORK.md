@@ -50,7 +50,9 @@ Local remotes: `origin` is this fork, `upstream` is the community repo (fetch on
   the same line; the Knight's went that way with PoB 0.26.0. PoB takes a line from its mod cache before it parses
   it, and since 0.26.0 the cache has upstream's result for the 1.0 tree's lines, so
   `src/Ext/Fixes/ModCacheLines.lua` takes the lines the patterns read out of the cache as it loads (#104).
-  Spec: `spec/System/TestSlopAscendancy1_0_spec.lua`.
+  Spec: `spec/System/TestSlopAscendancy1_0_spec.lua`. `spec/System/TestSlopAscendancy1_0_Skills_spec.lua` (#84)
+  checks that each option of the Master at Arms' Lessons in War and Formative Years grants its skill. Upstream's
+  1.0 data does that without a fix.
 - **Live character sync and build history** (`src/Ext/LiveSync/`). Link a build to a PoE2 character in the
   build's **Live** tab. PoB then polls the character and records a snapshot whenever it changes, with a summary,
   stat deltas, diffs between snapshots and "branch from here". Snapshots are stored in
