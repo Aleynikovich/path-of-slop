@@ -1,5 +1,6 @@
 # Fork-only: upstream's test.yml only runs for the dev branch.
-# This runs the same tests for main and for every pull request, and is reused by fork-sync.yml.
+# This runs the same specs for main and for every pull request, with a mod cache check of the fork's own in place of
+# upstream's (see check_modcache below), and is reused by fork-sync.yml.
 name: Fork tests
 on:
   push:
@@ -66,9 +67,17 @@ jobs:
             index=$((index + 1))
           done
           [ "$found" -eq 1 ]
+  # Path of Slop #106. This is not upstream's job of this name (test.yml). Upstream's checks nothing: its LUA_PATH
+  # has no "./?.lua", so PoB stops at the first file of src/ that it loads with require, prints its error screen and
+  # exits with 0. No cache is written, so the comparison finds no difference.
+  # This job fails when PoB doesn't start or doesn't write src/Data/ModCache.lua. The fork's pattern files
+  # (src/Ext/Fixes/ModParser*.lua) are switched off for the run, because with them the cache differs from upstream's
+  # on purpose. The result is then compared with the committed file. A difference never fails the job: the file is
+  # upstream's (AGENTS.md rule 2), so no pull request here can fix it. The job says what differs (FORK.md, "CI").
   check_modcache:
     runs-on: ubuntu-latest
     container: ghcr.io/pathofbuildingcommunity/pathofbuilding-tests:latest
+    timeout-minutes: 10
     steps:
       - name: Install git dependency
         run: apk add git
@@ -78,9 +87,141 @@ jobs:
           ref: ${{ inputs.ref || '' }}
       - name: Regenerate ModCache
         env:
-          LUA_PATH: ../runtime/lua/?.lua;../runtime/lua/?/init.lua
+          LUA_PATH: "../runtime/lua/?.lua;../runtime/lua/?/init.lua;./?.lua"
           REGENERATE_MOD_CACHE: 1
-        run: cd src; luajit HeadlessWrapper.lua
-      - run: git config --global --add safe.directory $(pwd)
+        run: |
+          set -eu
+          cd src
+          work=$(mktemp -d)
+          # PoB is started by this script and not by HeadlessWrapper.lua itself, which ends with 0 when PoB fails.
+          # Nothing may follow the script's name on the luajit line: PoB reads a first argument as a build link.
+          cat > "$work/regenerate.lua" <<'LUA'
+          -- The log is a pipe, so Lua would hold PoB's output back until it ends: after its own error message, and
+          -- not at all for a run the timeout stops.
+          io.stdout:setvbuf("line")
+          -- LoadModule (_SimpleGraphic.def.lua) loads a file with the global loadfile. A pattern file of the
+          -- fork's gets a stand-in that adds no patterns, which leaves upstream's parser as it is.
+          local switchedOff = { }
+          local l_loadfile = loadfile
+          function loadfile(name, ...)
+              if type(name) == "string" and name:match("^Ext/Fixes/ModParser[^/]*%.lua$") then
+                  switchedOff[name] = true
+                  print("check_modcache: switched off " .. name)
+                  return function() return function() end end
+              end
+              return l_loadfile(name, ...)
+          end
+          local function fail(message)
+              print("::error::" .. message)
+              error(message, 0)
+          end
+          dofile("HeadlessWrapper.lua")
+          if launch.promptMsg then
+              -- HeadlessWrapper.lua has printed PoB's error screen above. The annotation has its first line of text
+              local text = launch.promptMsg:gsub("%^%d", "")
+              local first = text:match("\n\n([^\n]+)") or "its error screen is above"
+              fail("PoB did not start: " .. (first:gsub("%%", "%%25")))
+          end
+          for name in (os.getenv("PATTERN_FILES") or ""):gmatch("%S+") do
+              if not switchedOff[name] then
+                  fail("src/" .. name .. " was not loaded as PoB started, so the fork's patterns may still be on. "
+                      .. "If the hook in Modules/ModParser.lua has changed, change this job with it.")
+              end
+          end
+          -- Whether the cache was written is checked below, not here
+          print("check_modcache: PoB started")
+          LUA
+          pattern_files=
+          for file in Ext/Fixes/ModParser*.lua; do
+            if [ -f "$file" ]; then
+              pattern_files="$pattern_files $file"
+            fi
+          done
+          # The stand-in only fits a pattern file that Modules/ModParser.lua loads on a line of its own. Other lines of
+          # the fork's in that file stay on: patterns that come through Fixes.lua, or are written there.
+          left_on=$(grep -n -e 'Path of Slop' -e 'Ext/' Modules/ModParser.lua | grep -v 'LoadModule("Ext/Fixes/ModParser[^/"]*")(' || true)
+          # PoB doesn't read the cache when it regenerates it (Modules/Main.lua). With the committed file moved away,
+          # a run that writes nothing can't pass for one that did. The next step compares the two files.
+          mv Data/ModCache.lua Data/ModCache.committed.lua
+          PATTERN_FILES="$pattern_files" luajit "$work/regenerate.lua" < /dev/null
+          # "return c" is the last line PoB writes (main:SaveModCache in Modules/Main.lua)
+          if [ ! -f Data/ModCache.lua ] || [ "$(tail -n 1 Data/ModCache.lua | tr -d '\r')" != "return c" ]; then
+            echo "::error::PoB did not write the whole of src/Data/ModCache.lua."
+            exit 1
+          fi
+          lines=$(grep -c '^c\["' Data/ModCache.lua || true)
+          if [ -z "$left_on" ]; then
+            echo "::notice::PoB regenerated src/Data/ModCache.lua with upstream's parser alone: $lines lines."
+          else
+            echo "Lines of the fork's in Modules/ModParser.lua that stayed on:"
+            printf '%s\n' "$left_on" | cut -c 1-300
+            echo "::warning::PoB regenerated src/Data/ModCache.lua ($lines lines), but not with upstream's parser alone: Modules/ModParser.lua has lines of the fork's that this job can't switch off (the first: line ${left_on%%:*}; the log lists them). What they change shows as a difference in the next step."
+          fi
       - name: Check if the generated ModCache is different
-        run: git diff --exit-code src/Data/ModCache.lua
+        run: |
+          set -eu
+          work=$(mktemp -d)
+          for list in changed changed_keys missing left_over; do
+            : > "$work/$list"
+          done
+          # One line for each entry: c["<mod line>"]={<result>}. The order of the lines and the way the file is split
+          # into functions don't matter to PoB and aren't compared. (tr is for a run on Windows, where PoB writes CRLF.)
+          tr -d '\r' < src/Data/ModCache.committed.lua | grep '^c\["' > "$work/committed" || true
+          tr -d '\r' < src/Data/ModCache.lua | grep '^c\["' > "$work/regenerated" || true
+          if [ ! -s "$work/committed" ] || [ ! -s "$work/regenerated" ]; then
+            echo "::error::The committed or the regenerated src/Data/ModCache.lua has no entries to compare."
+            exit 1
+          fi
+          awk -v first="$work/committed" -v out="$work" '
+            function key(line) { return substr(line, 1, index(line, "\"]=")) }
+            FILENAME == first {
+              k = key($0)
+              if (!(k in cached)) order[++n] = k
+              cached[k] = $0
+              next
+            }
+            {
+              k = key($0)
+              if (k in cached) {
+                met[k] = 1
+                if (cached[k] != $0) {
+                  print substr(k, 4, length(k) - 4) > (out "/changed_keys")
+                  print "  cache:  " cached[k] > (out "/changed")
+                  print "  parser: " $0 > (out "/changed")
+                }
+              } else {
+                print "  " $0 > (out "/missing")
+              }
+            }
+            END {
+              for (i = 1; i <= n; i++) if (!(order[i] in met)) print "  " cached[order[i]] > (out "/left_over")
+            }
+          ' "$work/committed" "$work/regenerated"
+          count() {
+            echo $(( $(wc -l < "$1") ))
+          }
+          show() {
+            if [ -s "$2" ]; then
+              echo "::group::$1"
+              head -n 200 "$2" | cut -c "1-$3"
+              echo "::endgroup::"
+            fi
+          }
+          changed=$(count "$work/changed_keys")
+          missing=$(count "$work/missing")
+          left_over=$(count "$work/left_over")
+          echo "Committed file: $(count "$work/committed") lines. Regenerated file: $(count "$work/regenerated") lines."
+          # The longest entry has 1,662 characters. A pair cut shorter could look the same on both lines
+          show "Different result: $changed lines (the first 100)" "$work/changed" 2000
+          show "In the regenerated file only: $missing lines (the first 200)" "$work/missing" 300
+          show "In the committed file only: $left_over lines (the first 200)" "$work/left_over" 300
+          if [ "$changed" -gt 0 ]; then
+            first=$(head -n 1 "$work/changed_keys" | sed 's/%/%25/g')
+            printf '%s\n' "::warning::Lines of src/Data/ModCache.lua whose result is not what the parser gives with the fork's pattern files off: $changed. PoB takes the cached result, so their numbers can be wrong. The first: \"$first\". Not a failure: the file is upstream's (FORK.md, CI)."
+          fi
+          if [ "$missing" -gt 0 ] || [ "$left_over" -gt 0 ]; then
+            echo "::notice::Lines that a regeneration writes and src/Data/ModCache.lua lacks: $missing (PoB parses them when it meets them: slower, same numbers). Lines it has that a regeneration doesn't write: $left_over."
+          fi
+          if [ "$changed" -eq 0 ] && [ "$missing" -eq 0 ] && [ "$left_over" -eq 0 ]; then
+            echo "::notice::src/Data/ModCache.lua has the lines a regeneration writes, with the same results."
+          fi
