@@ -96,6 +96,9 @@ jobs:
           # PoB is started by this script and not by HeadlessWrapper.lua itself, which ends with 0 when PoB fails.
           # Nothing may follow the script's name on the luajit line: PoB reads a first argument as a build link.
           cat > "$work/regenerate.lua" <<'LUA'
+          -- The log is a pipe, so Lua would hold PoB's output back until it ends: after its own error message, and
+          -- not at all for a run the timeout stops.
+          io.stdout:setvbuf("line")
           -- LoadModule (_SimpleGraphic.def.lua) loads a file with the global loadfile. A pattern file of the
           -- fork's gets a stand-in that adds no patterns, which leaves upstream's parser as it is.
           local switchedOff = { }
@@ -125,7 +128,8 @@ jobs:
                       .. "If the hook in Modules/ModParser.lua has changed, change this job with it.")
               end
           end
-          print("check_modcache: PoB started and saved the mod cache")
+          -- Whether the cache was written is checked below, not here
+          print("check_modcache: PoB started")
           LUA
           pattern_files=
           for file in Ext/Fixes/ModParser*.lua; do
