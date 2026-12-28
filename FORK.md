@@ -118,6 +118,21 @@ Leave out the spec path to run the whole suite (slow), or loop over `spec/System
 - Upstream's own workflows are switched off in this repository, except "Run Tests" and "Spell Checker", which
   only run when the nightly sync updates `dev`.
 
+The `check_modcache` job of `fork-tests.yml` is the fork's own (#106). It makes PoB write `src/Data/ModCache.lua`
+again, and fails when PoB doesn't start or doesn't write the file. The fork's pattern files are switched off for
+that run, because with them the cache differs from upstream's on purpose. A pattern file is one named
+`src/Ext/Fixes/ModParser*.lua` that returns a function and is loaded on a line of its own in
+`Modules/ModParser.lua`, as `LoadModule("Ext/Fixes/ModParser1_0")({ ... })` is. The job can't switch off any other
+line of the fork's in that file, such as one that brings patterns in through `Fixes.lua`. It gives a warning and
+lists those lines in its log, and what they change then shows as a difference. The job compares the result with
+the committed file, entry by entry. A difference never fails the job: the file is upstream's, and the fork doesn't
+edit it. An entry with a different result is a warning: upstream's cache is stale there, or a change here alters
+the parser outside the pattern files. PoB takes the cached result, so the number can be wrong; when it is, fix it
+from `src/Ext/Fixes/` (AGENTS.md rule 2). Entries that only one of the two files has are a notice. PoB parses a
+line the committed file lacks when it meets it, which is slower and gives the same numbers. Nothing checks the
+result of a line only the committed file has. Upstream's own job of that name (`test.yml`) passes without checking
+anything.
+
 ## Releases
 
 Push a tag `slop-vX.Y.Z` (never `vX.Y.Z`: those are upstream's). `slop-release.yml` builds the program twice and
