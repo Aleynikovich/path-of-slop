@@ -21,6 +21,7 @@ jobs:
       matrix:
         os: [ windows-latest, ubuntu-24.04 ]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app
@@ -60,6 +61,7 @@ jobs:
 
   licences:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4

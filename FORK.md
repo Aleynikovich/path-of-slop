@@ -112,6 +112,10 @@ Leave out the spec path to run the whole suite (slow), or loop over `spec/System
 
 ## CI
 
+The jobs in the fork's workflows have a time limit (`timeout-minutes`): about four times the job's slowest normal
+run, and at least 10 minutes. A job that stalls is stopped at its limit, not after GitHub's default of 6 hours. Run it
+again from the pull request's checks.
+
 - `fork-tests.yml`: all Lua specs (upstream's and the fork's), on pushes and pull requests to `main`.
 - `slop-app.yml`: the window on Windows and Ubuntu 24.04 (type check, bundle, `cargo test --release`) and `cargo deny check
   licenses` against `app/deny.toml`, when `app/` or `src/Ext/` changes.
