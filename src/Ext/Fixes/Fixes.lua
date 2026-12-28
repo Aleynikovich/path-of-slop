@@ -17,4 +17,11 @@ function Fixes.ModCacheLoaded(cache)
 	LoadModule("Ext/Fixes/ModCacheLines")(cache) -- #104
 end
 
+-- Modules/Data.lua, when it has loaded the skill files (Data/Skills/*.lua) and before it works through them (mod
+-- sources, stat maps). skills is data.skills, by granted effect id, as the files wrote it. mod, flag and skill are
+-- the helpers the skill files make their mods with.
+function Fixes.SkillsLoaded(skills, mod, flag, skill)
+	LoadModule("Ext/Fixes/OwnAttackTime")(skills, skill) -- #90
+end
+
 return Fixes
