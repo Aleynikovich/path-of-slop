@@ -92,6 +92,11 @@ Local remotes: `origin` is this fork, `upstream` is the community repo (fetch on
   - The exported files are never edited by hand, so a fresh export can replace them. Hand-made changes go in
     `src/Ext/Data1_0/Tune/`, one file per 1.0 skill issue, run in a fixed order after the export
     (`Tune/README.md`).
+  - `Tune/Export.lua` also gives a main-hand skill that has its own attack time that time (#90): Supercharged Slam,
+    Worldcutter, Perfect Draw, Voltaic Barrier, Liberator's Chariot and Parry with a two-handed sword. Their gems
+    say "Attack Time: 2.67 sec" (Worldcutter) and the export has it, but PoB reads it for shield and off-hand
+    skills only, so these were calculated at the weapon's speed. Spec:
+    `spec/System/TestSlopData1_0_AttackTimes_spec.lua`.
   - When upstream merges its own 1.0 export (its pull request #2725 is the one in progress), take the folder and
     its hooks out, and move what `Tune/` still needs into `src/Ext/Fixes/` or upstream.
   - Spec: `spec/System/TestSlopData1_0_spec.lua`. It puts every 1.0 gem in a build and calculates it, and takes

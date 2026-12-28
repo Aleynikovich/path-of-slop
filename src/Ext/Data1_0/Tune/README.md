@@ -7,7 +7,7 @@ them. Anything a person adds or corrects goes here instead: one file per 1.0 ski
 
 | File | Issue |
 |---|---|
-| `Export.lua` | #58: only what the export needs to calculate without an error, and stats 1.0 renamed in many skills |
+| `Export.lua` | #58: only what the export needs to calculate without an error, and stats 1.0 renamed in many skills. #90: the attack time of main-hand skills that have their own |
 | `Daggers.lua` | #59 |
 | `Traps.lua` | #60 |
 | `Swords.lua` | #61 |
